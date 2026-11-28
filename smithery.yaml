@@ -1,0 +1,41 @@
+# Smithery configuration file: https://smithery.ai/docs/config#smitheryyaml
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      workspaceRoot:
+        type: string
+        title: "Workspace Root"
+        description: "Absolute path to the workspace directory sandboxed for local file/log tools."
+      backend:
+        type: string
+        title: "Accelerator Backend"
+        description: "Hardware backend on the USB Android phone (auto, HTP0, GPUOpenCL, CPU)."
+        default: "auto"
+      model:
+        type: string
+        title: "GGUF Model Filename"
+        description: "Model file staged in /data/local/tmp/llama on the phone."
+        default: "gemma-4-E2B-it-Q4_0.gguf"
+      port:
+        type: integer
+        title: "USB Loopback Port"
+        default: 8080
+  commandFunction: |-
+    (config) => ({
+      command: 'npx',
+      args: [
+        '-y',
+        'tetherlm@latest',
+        'serve',
+        ...(config.workspaceRoot ? ['--root', config.workspaceRoot] : []),
+        ...(config.backend ? ['--backend', config.backend] : []),
+        ...(config.model ? ['--model', config.model] : []),
+        ...(config.port ? ['--port', String(config.port)] : [])
+      ]
+    })
+  exampleConfig:
+    backend: "auto"
+    model: "gemma-4-E2B-it-Q4_0.gguf"
+    port: 8080

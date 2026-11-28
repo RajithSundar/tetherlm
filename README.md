@@ -5,8 +5,9 @@
 <p align="center">
   <a href="https://www.npmjs.com/package/tetherlm"><img src="https://img.shields.io/npm/v/tetherlm.svg" alt="npm version" /></a>
   <a href="https://github.com/RajithSundar/tetherlm/actions/workflows/ci.yml"><img src="https://github.com/RajithSundar/tetherlm/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://glama.ai/mcp/servers/RajithSundar/tetherlm"><img src="https://img.shields.io/badge/MCP-Glama_Verified-7C3AED.svg" alt="Glama MCP Server" /></a>
+  <a href="./LEADERBOARD.md"><img src="https://img.shields.io/badge/benchmarks-Device_Leaderboard-0EA5E9.svg" alt="Device Leaderboard" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg" alt="License" /></a>
-  <a href="./package.json"><img src="https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg" alt="Node >= 20" /></a>
 </p>
 
 Every time Claude Code, Cursor, or Antigravity reads a production crash log or hunts through a codebase, you pay frontier API rates to upload tens of thousands of lines of noise—along with whatever API keys, JWTs, and internal URLs were sitting inside them.
@@ -14,6 +15,10 @@ Every time Claude Code, Cursor, or Antigravity reads a production crash log or h
 Meanwhile, the Android phone sitting next to your keyboard has a dedicated NPU idling at 0%.
 
 **TetherLM** connects the two over USB-C. It scrubs secrets on your machine, runs log compression, file triage, and diff review locally on your phone's NPU, and hands your cloud agent a clean, tiny summary.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/RajithSundar/tetherlm/main/assets/demo.gif" width="100%" alt="TetherLM 24-second split-screen demo: Claude Code + Live Phone NPU HUD" />
+</p>
 
 ---
 
@@ -93,7 +98,7 @@ Model: `gemma-4-E2B-it-Q4_0.gguf` (`2.82 GiB`, `llama.cpp b12833`, `-p 512 -n 12
 | GPU | Adreno 829 (`OpenCL`) | 798.2 tok/s | 14.62 tok/s | 29.9 °C |
 | **NPU** | **Hexagon `HTP0` (v81)** | **6,094.8 tok/s** | **36.55 tok/s** | **29.9 °C (+0.0 °C)** |
 
-Have another Android phone? Run `npx tetherlm@latest bench` and [add your device to the leaderboard](https://github.com/RajithSundar/tetherlm/issues/new?template=hardware-benchmark.yml).
+Have another Android phone? Run `npx tetherlm@latest bench` and check out [**LEADERBOARD.md**](./LEADERBOARD.md) to claim the first verified benchmark for your device (Pixel 8/9/10, Galaxy S23/S24/S25, OnePlus 12/13, Xiaomi 14/15, Nothing Phone).
 
 </details>
 
