@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/hero.svg" width="100%" alt="TetherLM — USB-C Android NPU Sidecar for Coding Agents" />
+  <img src="https://raw.githubusercontent.com/RajithSundar/tetherlm/main/assets/hero.svg" width="100%" alt="TetherLM — USB-C Android NPU Sidecar for Coding Agents" />
 </p>
 
 <p align="center">
@@ -45,7 +45,7 @@ npx tetherlm@latest hud
 ## How It Works
 
 <p align="center">
-  <img src="./assets/pipeline.svg" width="100%" alt="TetherLM 4-stage local privacy and compression pipeline" />
+  <img src="https://raw.githubusercontent.com/RajithSundar/tetherlm/main/assets/pipeline.svg" width="100%" alt="TetherLM 4-stage local privacy and compression pipeline" />
 </p>
 
 1. **Intercept & Scrub Locally:** TetherLM blocks sensitive paths (`.ssh`, `.aws`, `.git`, `*.pem`) and masks 14+ credential formats plus high-entropy strings *before* anything leaves your PC.
