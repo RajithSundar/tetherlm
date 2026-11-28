@@ -1,7 +1,7 @@
 {
   "name": "tetherlm",
-  "version": "0.3.0",
-  "description": "Use your USB-connected Android phone's NPU as a private, zero-cost local MCP sidecar for coding agents.",
+  "version": "0.3.1",
+  "description": "Plug in your Android phone over USB-C. Cut coding-agent cloud tokens by 98% and keep secrets off the cloud using your phone's NPU.",
   "type": "module",
   "main": "dist/src/server.js",
   "bin": {
@@ -16,6 +16,7 @@
   ],
   "scripts": {
     "build": "tsc",
+    "prepublishOnly": "npm test",
     "start": "node dist/src/cli.js serve",
     "init": "node dist/src/cli.js init",
     "hud": "node dist/src/cli.js hud",

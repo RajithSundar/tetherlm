@@ -77,9 +77,18 @@ export function selectPreferredSerial(adbDevicesOutput: string, preferred?: stri
   return physical ?? authorized[0];
 }
 
+export function getManagedAdbPath(): string {
+  const bin = process.platform === "win32" ? "adb.exe" : "adb";
+  return path.join(os.homedir(), ".tetherlm", "platform-tools", bin);
+}
+
 export function findAdbBinary(): string {
   if (process.env.ADB_PATH && fs.existsSync(process.env.ADB_PATH)) {
     return process.env.ADB_PATH;
+  }
+  const managed = getManagedAdbPath();
+  if (fs.existsSync(managed)) {
+    return managed;
   }
   const home = os.homedir();
   const candidates =
@@ -104,7 +113,7 @@ export function findAdbBinary(): string {
 }
 
 export class AdbBridge extends EventEmitter {
-  readonly adbPath: string;
+  adbPath: string;
   readonly preferredSerial?: string;
   readonly port: number;
   readonly deviceDir: string;

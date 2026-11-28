@@ -6,7 +6,7 @@ import { runLiveHud } from "./hud.js";
 import { runInitWizard } from "./init.js";
 import { startStdioServer } from "./server.js";
 
-const VERSION = "0.3.0";
+const VERSION = "0.3.1";
 
 function parseFlag(args: string[], flag: string): string | undefined {
   const idx = args.indexOf(flag);
@@ -19,20 +19,20 @@ function printHelp(): void {
 tetherlm v${VERSION} — USB Android Phone NPU Sidecar for Coding Agents
 
 Usage:
-  tetherlm serve [--root <dir>] [--backend HTP0|GPUOpenCL|CPU|auto] [--model <file.gguf>] [--serial <id>]
-  tetherlm init [--install] [--root <dir>]
-  tetherlm hud [--once]
-  tetherlm bench
-  tetherlm doctor
-  tetherlm stop
-  tetherlm status
+  npx tetherlm@latest init [--cursor] [--claude] [--check] [--root <dir>]
+  npx tetherlm@latest serve [--root <dir>] [--backend auto|HTP0|GPUOpenCL|CPU]
+  npx tetherlm@latest hud [--once]
+  npx tetherlm@latest bench
+  npx tetherlm@latest doctor
+  npx tetherlm@latest stop
+  npx tetherlm@latest status
 
 Commands:
+  init     Auto-install ADB + phone NPU runtime + Gemma 4 E2B, and configure MCP (--cursor / --claude)
   serve    Start the MCP server over stdio (default when no command is given)
-  init     Detect USB phone, optionally auto-install runtime/model (--install), and print MCP config
   hud      Launch live terminal dashboard (tokens saved, secrets blocked, °C, battery)
-  bench    Benchmark CPU vs GPU vs Hexagon NPU on your connected phone and print Markdown table
-  doctor   Run a 6-step diagnostic check on ADB, USB auth, RAM, NPU drivers, and port tunnel
+  bench    Benchmark CPU vs GPU vs Hexagon NPU on your phone and output Markdown table
+  doctor   Run a 6-step diagnostic check on ADB, USB auth, RAM, NPU drivers, and tunnel
   stop     Immediately unload llama-server from phone RAM and remove USB port forward
   status   Print current phone telemetry as JSON
 `);
@@ -69,7 +69,9 @@ async function main(): Promise<void> {
     case "init":
     case "setup":
       await runInitWizard(root ?? process.cwd(), {
-        install: args.includes("--install") || args.includes("-i"),
+        checkOnly: args.includes("--check"),
+        writeCursor: args.includes("--cursor"),
+        writeClaude: args.includes("--claude"),
       });
       break;
     case "hud":
