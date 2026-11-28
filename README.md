@@ -1,8 +1,27 @@
 # TetherLM
 
+[![CI](https://github.com/RajithSundar/tetherlm/actions/workflows/ci.yml/badge.svg)](https://github.com/RajithSundar/tetherlm/actions/workflows/ci.yml)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](./LICENSE)
+[![Node >= 20](https://img.shields.io/badge/node-%3E%3D20.0.0-brightgreen.svg)](./package.json)
+
 **Turn your USB-connected Android phone's NPU into a private, zero-cost local MCP sidecar for coding agents.**
 
-Instead of sending 45,000-token production logs, stack traces, and secret-filled configs to cloud LLMs, **TetherLM** scrubs secrets locally, compresses logs and triages files on your phone's **Qualcomm Hexagon NPU** over USB-C, and sends only compact, sanitized summaries to Claude Code, Cursor, or Antigravity.
+Instead of burning 45,000+ cloud tokens (and leaking API keys, JWTs, or prod URLs) every time your coding agent reads a crash log or searches a codebase, **TetherLM** scrubs secrets locally, offloads log compression, file triage, and diff auditing over USB-C to your phone's **Qualcomm Hexagon NPU** (or mobile GPU/CPU), and returns tiny, sanitized summaries to **Claude Code**, **Cursor**, or **Antigravity**.
+
+```mermaid
+flowchart LR
+    Agent["Cloud Coding Agent<br/>(Claude / Cursor / Antigravity)"]
+    MCP["TetherLM MCP Server<br/>Sandbox + Stage-1 Scrubber"]
+    USB["USB-C ADB Tunnel<br/>(127.0.0.1 only)"]
+    NPU["Android Phone NPU<br/>(Hexagon HTP0 • llama-server)"]
+
+    Agent -- "MCP Tool Call" --> MCP
+    MCP -- "Scrubbed + Pre-filtered" --> USB
+    USB --> NPU
+    NPU -- "Compact JSON / Summary" --> USB
+    USB --> MCP
+    MCP -- "Stage-2 Egress Verified<br/>(0 Secrets, -98% Tokens)" --> Agent
+```
 
 ---
 
@@ -28,7 +47,10 @@ Model: `gemma-4-E2B-it-Q4_0.gguf` (`2.82 GiB`, `llama.cpp b12833`, `-p 512 -n 12
 
 ---
 
-## Quick Start
+## Quick Start (2-Minute Setup)
+
+1. Enable **Developer Options → USB Debugging** on your Android phone and plug it in via USB-C.
+2. Clone, build, and auto-provision your phone:
 
 ```bash
 git clone https://github.com/RajithSundar/tetherlm.git
@@ -36,29 +58,78 @@ cd tetherlm
 npm install
 npm run build
 
-# 1. Detect your USB phone, verify Hexagon NPU, and print ready-to-paste MCP config
-npm run init
+# Auto-detects phone, downloads llama.cpp Android NPU runtime + Gemma 4 E2B,
+# pushes to /data/local/tmp/llama, and prints your ready-to-paste MCP config:
+node dist/src/cli.js init --install
+```
 
-# 2. Launch the live terminal HUD in a second terminal
+3. Watch live tokens saved, secrets blocked, and phone thermals in a second terminal:
+
+```bash
 npm run hud
 ```
+
+```text
+╔══════════════════════════════════════════════════════════════════════╗
+║  TETHERLM LIVE HUD    USB Phone NPU Sidecar          ● ONLINE (HTP0)
+╠══════════════════════════════════════════════════════════════════════╣
+║  Device   : OnePlus 15R (SM8845 | Android 16)
+║  Thermals : 30.0°C   Battery: ⚡ 79%   Free RAM: 3.1 GB
+║  Safety   : Circuit Breaker Armed (<20% batt / >42°C)
+╠══════════════════════════════════════════════════════════════════════╣
+║  Secrets Blocked    : 508
+║  Cloud Tokens Saved : 47,826 (99.5% avg reduction across 3 calls)
+║  Est. Cloud $ Saved : $0.1435 (Sonnet)  /  $0.7174 (Opus)
+╚══════════════════════════════════════════════════════════════════════╝
+```
+
+---
+
+## CLI Commands
+
+| Command | Description |
+| :--- | :--- |
+| `tetherlm init [--install]` | Detect phone, auto-download & push `llama-server` + `Gemma 4 E2B` (`--install`), and print MCP configs. |
+| `tetherlm serve [--root <dir>]` | Start the stdio MCP server locked to `<dir>`. |
+| `tetherlm hud [--once]` | Live terminal dashboard showing °C, battery, secrets blocked, and cloud \$ saved. |
+| `tetherlm bench` | Benchmark CPU vs. GPU vs. NPU on your phone and generate a copy-paste Markdown table. |
+| `tetherlm doctor` | 6-point diagnostic check (ADB, USB auth, RAM, NPU drivers, port tunnel). |
+| `tetherlm stop` | Immediately unload `llama-server` from phone RAM and unbind USB port forward. |
+
+---
 
 ## MCP Tools Exposed (stdio)
 
 | Tool | What it does |
 | :--- | :--- |
-| `vault_status` | USB connection state, phone model, NPU backend, battery %, temp °C, circuit-breaker status, and cumulative tokens/\$ saved. |
-| `private_summarize(file_path, question)` | Sandbox-checks path → reads locally → Stage-1 regex/entropy scrub → summarizes on phone NPU → Stage-2 egress scrub. |
-| `compress_log(text \| file_path)` | Scrubs secrets → collapses routine `INFO`/`DEBUG` noise → extracts compact JSON errors on the phone NPU. |
-| `triage_files(paths, criteria)` | Scans candidate workspace files on the phone NPU and returns only the relevant subset before the cloud model reads them. |
+| `vault_status` | USB connection state, phone model, SoC, NPU backend, battery %, temp °C, RAM, circuit breaker, and cumulative savings. |
+| `private_summarize(file_path, question)` | Sandbox-checks path → Stage-1 regex/entropy scrub → summarizes on phone NPU → Stage-2 egress scrub. |
+| `compress_log(text \| file_path)` | Scrubs secrets → collapses routine `INFO`/`DEBUG` noise → extracts compact JSON errors on the phone NPU (tails logs up to 5 MB). |
+| `triage_files(paths, criteria)` | Scans up to 40 candidate workspace files on the phone NPU and returns only the relevant subset. |
+| `private_diff(staged?)` | Audits uncommitted `git diff` locally for accidental hardcoded secrets *before* `git commit`/`push` and summarizes changes on the phone NPU. |
 
-## Security & Safety Built In
-- **Two-Stage Scrubber:** Deterministic regex + Shannon-entropy masking (AWS keys, Stripe keys, GitHub/Google/OpenAI tokens, JWTs, DB URIs, PEM private keys, emails, private IPs) runs both *before* and *after* the phone LLM.
-- **Strict Workspace Sandbox + Denylist:** Blocks path traversal (`..`), symlink escapes, `~`, `.ssh`, `.aws`, `.gnupg`, `.kube`, `.npmrc`, `*.pem`, and `*.key`.
-- **Thermal & Battery Circuit Breaker:** Automatically halts NPU inference if battery `< 20%` (while unplugged) or temperature `> 42 °C`, and unloads `llama-server` after 10 minutes idle.
+---
+
+## Configuration (Environment Variables)
+
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `TETHERLM_BACKEND` | `auto` | `auto` (`HTP0` → `GPUOpenCL` → `CPU`), `HTP0`, `GPUOpenCL`, or `CPU`. |
+| `TETHERLM_MODEL` | `gemma-4-E2B-it-Q4_0.gguf` | GGUF filename inside `/data/local/tmp/llama`. |
+| `TETHERLM_CTX` | `8192` | Context window for single-slot `-np 1` execution (tuned for minimal phone RAM impact). |
+| `TETHERLM_PORT` | `8080` | Local/device TCP port forwarded over USB ADB. |
+| `TETHERLM_SERIAL` | *(auto)* | Pin a specific ADB device serial (physical USB phones are prioritized over emulators automatically). |
+| `TETHERLM_ROOT` | `process.cwd()` | Workspace sandbox root directory. |
+
+---
+
+## Security & Hardware Safety
+- **Two-Stage Entity-Preserving Scrubber:** Masks 14+ secret formats plus high-entropy assignments both before and after the phone LLM, using per-call numbered tags (`<REDACTED_EMAIL_1>`) so debugging logic stays intact with zero PII exposure. See [SECURITY.md](./SECURITY.md).
+- **Strict Sandbox + Denylist:** Resolves symlinks and blocks `..`, `~`, `.git`, `.ssh`, `.aws`, `.gnupg`, `.kube`, `.npmrc`, `*.pem`, `*.key`, and binary files.
+- **Daily-Driver Friendly:** Single-slot `-np 1` memory profile, 10-minute automatic idle unload, and a thermal/battery circuit breaker (`< 20%` unplugged or `> 42 °C`).
 
 ---
 
 ## License
 
-Dual-licensed under **AGPL-3.0-only** for open-source use (see [LICENSE](./LICENSE)). Commercial licensing is available for organizations that cannot comply with AGPL-3.0—please open an issue or contact the maintainer. Contributions require agreement to [CLA.md](./CLA.md).
+Dual-licensed under **AGPL-3.0-only** for open-source use (see [LICENSE](./LICENSE)). Commercial licensing is available for teams and enterprises that require a permissive license—open an issue or reach out to the maintainer. Contributions are governed by [CLA.md](./CLA.md) and [CONTRIBUTING.md](./CONTRIBUTING.md).

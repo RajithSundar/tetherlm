@@ -1,6 +1,6 @@
 {
   "name": "tetherlm",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Use your USB-connected Android phone's NPU as a private, zero-cost local MCP sidecar for coding agents.",
   "type": "module",
   "main": "dist/src/server.js",
@@ -11,13 +11,17 @@
     "dist/src",
     "README.md",
     "LICENSE",
-    "CLA.md"
+    "CLA.md",
+    "SECURITY.md"
   ],
   "scripts": {
     "build": "tsc",
     "start": "node dist/src/cli.js serve",
     "init": "node dist/src/cli.js init",
     "hud": "node dist/src/cli.js hud",
+    "bench": "node dist/src/cli.js bench",
+    "doctor": "node dist/src/cli.js doctor",
+    "stop": "node dist/src/cli.js stop",
     "status": "node dist/src/cli.js status",
     "test": "tsc && node --test dist/test/*.test.js"
   },
@@ -32,14 +36,18 @@
   "author": "Rajith Sundar",
   "keywords": [
     "mcp",
+    "model-context-protocol",
     "tetherlm",
     "android",
     "adb",
     "npu",
     "hexagon",
+    "snapdragon",
     "gemma",
+    "qwen",
     "llama.cpp",
     "privacy",
+    "secret-scanner",
     "coding-agent"
   ],
   "license": "AGPL-3.0-only",

@@ -1,0 +1,29 @@
+name: Phone Hardware Benchmark
+description: Submit `tetherlm bench` numbers from your Android device for the Supported Phones Leaderboard
+title: "[Benchmark]: <Phone Model> (<SoC>)"
+labels: ["benchmark"]
+body:
+  - type: input
+    id: phone
+    attributes:
+      label: Phone Model & RAM
+      placeholder: "e.g., OnePlus 15R (12 GB RAM) / Samsung Galaxy S25 Ultra / Pixel 10 Pro"
+    validations:
+      required: true
+  - type: input
+    id: soc
+    attributes:
+      label: SoC & Android Version
+      placeholder: "e.g., Snapdragon 8 Gen 5 (SM8845), Android 16"
+    validations:
+      required: true
+  - type: textarea
+    id: table
+    attributes:
+      label: Markdown Output from `npx tetherlm bench`
+      description: Paste the Markdown table printed at the end of `tetherlm bench`.
+      placeholder: |
+        | Backend | Device | Prompt (`pp512`) | Generation (`tg128`) | Temp After |
+        | :--- | :--- | ---: | ---: | ---: |
+    validations:
+      required: true

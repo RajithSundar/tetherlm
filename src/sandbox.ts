@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 
 const DENIED_DIR_SEGMENTS = new Set([
+  ".git",
   ".ssh",
   ".aws",
   ".gnupg",
@@ -10,6 +11,7 @@ const DENIED_DIR_SEGMENTS = new Set([
   ".gcloud",
   ".azure",
   ".docker",
+  ".password-store",
 ]);
 
 const DENIED_FILENAMES = new Set([
@@ -22,14 +24,25 @@ const DENIED_FILENAMES = new Set([
   ".npmrc",
   ".netrc",
   ".pypirc",
+  ".git-credentials",
   "credentials",
   "credentials.json",
   "service-account.json",
   "shadow",
   "passwd",
+  "master.key",
 ]);
 
-const DENIED_EXTENSIONS = new Set([".pem", ".key", ".p12", ".pfx", ".jks", ".keystore"]);
+const DENIED_EXTENSIONS = new Set([
+  ".pem",
+  ".key",
+  ".p12",
+  ".pfx",
+  ".jks",
+  ".keystore",
+  ".kdbx",
+  ".der",
+]);
 
 export class SandboxError extends Error {
   constructor(message: string) {
@@ -52,7 +65,10 @@ export function assertSandboxedPath(targetPath: string, workspaceRoot: string): 
     throw new SandboxError("Empty or invalid file path.");
   }
 
-  // Expand leading ~ just to reject home-dir escape attempts clearly
+  if (targetPath.includes("\0")) {
+    throw new SandboxError("Null byte in path is not allowed.");
+  }
+
   if (targetPath.startsWith("~")) {
     throw new SandboxError(`Blocked home-directory path: ${targetPath}`);
   }
@@ -69,15 +85,11 @@ export function assertSandboxedPath(targetPath: string, workspaceRoot: string): 
   const normRoot = normalizeForCompare(rootResolved);
   const normTarget = normalizeForCompare(realCandidate);
 
-  // Must be equal to root or strictly inside root
   const rootWithSep = normRoot.endsWith(path.sep) ? normRoot : normRoot + path.sep;
   if (normTarget !== normRoot && !normTarget.startsWith(rootWithSep)) {
-    throw new SandboxError(
-      `Path escapes workspace root (${rootResolved}): ${targetPath}`
-    );
+    throw new SandboxError(`Path escapes workspace root (${rootResolved}): ${targetPath}`);
   }
 
-  // Check system home denylist dirs even if workspaceRoot itself is ~
   const homeNorm = normalizeForCompare(os.homedir());
   for (const seg of DENIED_DIR_SEGMENTS) {
     const deniedAbs = normalizeForCompare(path.join(homeNorm, seg));
@@ -86,7 +98,6 @@ export function assertSandboxedPath(targetPath: string, workspaceRoot: string): 
     }
   }
 
-  // Check path segments, filename, and extension denylist anywhere in path
   const parts = realCandidate.split(path.sep).map((s) => s.toLowerCase());
   for (const part of parts) {
     if (DENIED_DIR_SEGMENTS.has(part)) {
@@ -105,4 +116,61 @@ export function assertSandboxedPath(targetPath: string, workspaceRoot: string): 
   }
 
   return realCandidate;
+}
+
+/**
+ * Safely reads a UTF-8 text file inside the workspace sandbox, rejecting
+ * directories, binary files, and oversized payloads (or tail-reading large logs).
+ */
+export function readSandboxedTextFile(
+  targetPath: string,
+  workspaceRoot: string,
+  options: { maxBytes?: number; tailIfLarger?: boolean } = {}
+): { safePath: string; content: string; truncatedBytes: number } {
+  const safePath = assertSandboxedPath(targetPath, workspaceRoot);
+  if (!fs.existsSync(safePath)) {
+    throw new SandboxError(`File not found: ${targetPath}`);
+  }
+
+  const stat = fs.statSync(safePath);
+  if (!stat.isFile()) {
+    throw new SandboxError(`Path is not a regular file: ${targetPath}`);
+  }
+
+  const maxBytes = options.maxBytes ?? 2 * 1024 * 1024; // 2 MB default
+  let buf: Buffer;
+  let truncatedBytes = 0;
+
+  if (stat.size > maxBytes) {
+    if (!options.tailIfLarger) {
+      throw new SandboxError(
+        `File exceeds size limit (${(stat.size / 1048576).toFixed(1)} MB > ${(maxBytes / 1048576).toFixed(1)} MB): ${targetPath}`
+      );
+    }
+    const fd = fs.openSync(safePath, "r");
+    try {
+      buf = Buffer.alloc(maxBytes);
+      const offset = stat.size - maxBytes;
+      fs.readSync(fd, buf, 0, maxBytes, offset);
+      truncatedBytes = offset;
+    } finally {
+      fs.closeSync(fd);
+    }
+  } else {
+    buf = fs.readFileSync(safePath);
+  }
+
+  // Binary file check: inspect first 4096 bytes for NUL byte
+  const probeLen = Math.min(buf.length, 4096);
+  for (let i = 0; i < probeLen; i++) {
+    if (buf[i] === 0) {
+      throw new SandboxError(`Binary files are not supported: ${targetPath}`);
+    }
+  }
+
+  return {
+    safePath,
+    content: buf.toString("utf-8"),
+    truncatedBytes,
+  };
 }
