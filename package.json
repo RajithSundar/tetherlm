@@ -1,0 +1,57 @@
+{
+  "name": "tetherlm",
+  "version": "0.2.0",
+  "description": "Use your USB-connected Android phone's NPU as a private, zero-cost local MCP sidecar for coding agents.",
+  "type": "module",
+  "main": "dist/src/server.js",
+  "bin": {
+    "tetherlm": "./dist/src/cli.js"
+  },
+  "files": [
+    "dist/src",
+    "README.md",
+    "LICENSE",
+    "CLA.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/src/cli.js serve",
+    "init": "node dist/src/cli.js init",
+    "hud": "node dist/src/cli.js hud",
+    "status": "node dist/src/cli.js status",
+    "test": "tsc && node --test dist/test/*.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RajithSundar/tetherlm.git"
+  },
+  "homepage": "https://github.com/RajithSundar/tetherlm#readme",
+  "bugs": {
+    "url": "https://github.com/RajithSundar/tetherlm/issues"
+  },
+  "author": "Rajith Sundar",
+  "keywords": [
+    "mcp",
+    "tetherlm",
+    "android",
+    "adb",
+    "npu",
+    "hexagon",
+    "gemma",
+    "llama.cpp",
+    "privacy",
+    "coding-agent"
+  ],
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  }
+}
