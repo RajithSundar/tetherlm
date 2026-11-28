@@ -1,62 +1,64 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 220" width="1200" height="220" fill="none">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#0E0E12"/>
-      <stop offset="100%" stop-color="#09090B"/>
-    </linearGradient>
-    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#16161D"/>
-      <stop offset="100%" stop-color="#101015"/>
-    </linearGradient>
-    <linearGradient id="hairline" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.16"/>
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05"/>
-    </linearGradient>
-    <style>
-      .sans { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; }
-      .mono { font-family: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
-    </style>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 184" width="1200" height="184" role="img" aria-labelledby="t d">
+  <title id="t">Request flow from workspace to cloud coding agent</title>
+  <desc id="d">Four steps in order: 1. Raw crash log (44,764 tokens, 517 secrets), 2. Local firewall (blocks sensitive dirs and redacts secrets), 3. Phone NPU over USB (Gemma 4 E2B on 127.0.0.1), 4. Cloud agent (183 tokens, 0 secrets).</desc>
+  <style>
+    .page { fill: #ffffff; stroke: #e4e4e7; }
+    .card { fill: #fafafa; stroke: #e4e4e7; }
+    .ink { fill: #18181b; }
+    .ink2 { fill: #52525b; }
+    .muted { fill: #71717a; }
+    .good { fill: #15803d; }
+    .bad { fill: #b91c1c; }
+    .arrow { stroke: #a1a1aa; }
+    .arrowhead { fill: #a1a1aa; }
+    .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
 
-  <rect x="0.5" y="0.5" width="1199" height="219" rx="16" fill="url(#bg)" stroke="url(#hairline)"/>
+    @media (prefers-color-scheme: dark) {
+      .page { fill: #18181b; stroke: #2e2e32; }
+      .card { fill: #1f1f23; stroke: #323238; }
+      .ink { fill: #f4f4f5; }
+      .ink2 { fill: #a1a1aa; }
+      .muted { fill: #71717a; }
+      .good { fill: #4ade80; }
+      .bad { fill: #f87171; }
+      .arrow { stroke: #52525b; }
+      .arrowhead { fill: #52525b; }
+    }
+  </style>
 
-  <!-- Step 1 -->
-  <rect x="36" y="42" width="242" height="136" rx="12" fill="url(#card)" stroke="url(#hairline)"/>
-  <text x="56" y="72" class="mono" font-size="11" font-weight="600" letter-spacing="0.06em" fill="#71717A">01 · WORKSPACE</text>
-  <text x="56" y="100" class="sans" font-size="16" font-weight="600" fill="#FAFAFA">Raw Logs &amp; Repo</text>
-  <text x="56" y="126" class="mono" font-size="12" fill="#EF4444">44,764 tokens</text>
-  <text x="56" y="148" class="mono" font-size="12" fill="#A1A1AA">517 keys, JWTs &amp; IPs</text>
+  <rect class="page" x="0.5" y="0.5" width="1199" height="183" rx="12"/>
 
-  <!-- Arrow 1 -->
-  <line x1="286" y1="110" x2="320" y2="110" stroke="#52525B" stroke-width="1.5"/>
-  <polygon points="320,105 330,110 320,115" fill="#71717A"/>
+  <!-- Step 1 (real sequential order -> simple 1. 2. 3. 4. allowed by U2) -->
+  <rect class="card" x="32" y="28" width="252" height="128" rx="8"/>
+  <text class="ink sans" x="52" y="64" font-size="15" font-weight="600">1. Raw crash log</text>
+  <text class="bad mono" x="52" y="96" font-size="13">44,764 tokens</text>
+  <text class="ink2 sans" x="52" y="120" font-size="13.5">517 keys, JWTs, emails, IPs</text>
+
+  <line class="arrow" x1="292" y1="92" x2="316" y2="92" stroke-width="1.5"/>
+  <polygon class="arrowhead" points="316,88 324,92 316,96"/>
 
   <!-- Step 2 -->
-  <rect x="338" y="42" width="248" height="136" rx="12" fill="url(#card)" stroke="url(#hairline)"/>
-  <text x="358" y="72" class="mono" font-size="11" font-weight="600" letter-spacing="0.06em" fill="#C084FC">02 · LOCAL FIREWALL</text>
-  <text x="358" y="100" class="sans" font-size="16" font-weight="600" fill="#FAFAFA">Sandbox &amp; Scrub</text>
-  <text x="358" y="126" class="sans" font-size="12.5" fill="#A1A1AA">Blocks .ssh / .aws / .git</text>
-  <text x="358" y="148" class="sans" font-size="12.5" fill="#A1A1AA">Regex + entropy redaction</text>
+  <rect class="card" x="332" y="28" width="252" height="128" rx="8"/>
+  <text class="ink sans" x="352" y="64" font-size="15" font-weight="600">2. Local scrubber</text>
+  <text class="ink2 sans" x="352" y="96" font-size="13.5">Blocks .ssh, .aws, .git, *.pem</text>
+  <text class="ink2 sans" x="352" y="120" font-size="13.5">Masks credentials on your PC</text>
 
-  <!-- Arrow 2 -->
-  <line x1="594" y1="110" x2="628" y2="110" stroke="#52525B" stroke-width="1.5"/>
-  <polygon points="628,105 638,110 628,115" fill="#71717A"/>
+  <line class="arrow" x1="592" y1="92" x2="616" y2="92" stroke-width="1.5"/>
+  <polygon class="arrowhead" points="616,88 624,92 616,96"/>
 
   <!-- Step 3 -->
-  <rect x="646" y="42" width="248" height="136" rx="12" fill="url(#card)" stroke="url(#hairline)"/>
-  <text x="666" y="72" class="mono" font-size="11" font-weight="600" letter-spacing="0.06em" fill="#38BDF8">03 · USB-C LOOPBACK</text>
-  <text x="666" y="100" class="sans" font-size="16" font-weight="600" fill="#FAFAFA">Phone Hexagon NPU</text>
-  <text x="666" y="126" class="mono" font-size="12" fill="#E4E4E7">Gemma 4 E2B · 6,095 t/s</text>
-  <text x="666" y="148" class="sans" font-size="12.5" fill="#A1A1AA">127.0.0.1 only · zero LAN</text>
+  <rect class="card" x="632" y="28" width="252" height="128" rx="8"/>
+  <text class="ink sans" x="652" y="64" font-size="15" font-weight="600">3. Phone NPU over USB</text>
+  <text class="ink2 mono" x="652" y="96" font-size="13">Gemma 4 E2B (6,095 tok/s)</text>
+  <text class="ink2 sans" x="652" y="120" font-size="13.5">Extracts JSON on 127.0.0.1</text>
 
-  <!-- Arrow 3 -->
-  <line x1="902" y1="110" x2="936" y2="110" stroke="#52525B" stroke-width="1.5"/>
-  <polygon points="936,105 946,110 936,115" fill="#10B981"/>
+  <line class="arrow" x1="892" y1="92" x2="916" y2="92" stroke-width="1.5"/>
+  <polygon class="arrowhead" points="916,88 924,92 916,96"/>
 
   <!-- Step 4 -->
-  <rect x="954" y="42" width="210" height="136" rx="12" fill="url(#card)" stroke="#10B981" stroke-opacity="0.35"/>
-  <text x="974" y="72" class="mono" font-size="11" font-weight="600" letter-spacing="0.06em" fill="#34D399">04 · CLOUD AGENT</text>
-  <text x="974" y="100" class="sans" font-size="16" font-weight="600" fill="#FAFAFA">Clean JSON Context</text>
-  <text x="974" y="126" class="mono" font-size="12" font-weight="600" fill="#34D399">183 tokens (−99.6%)</text>
-  <text x="974" y="148" class="mono" font-size="12" fill="#E4E4E7">0 secrets exposed</text>
+  <rect class="card" x="932" y="28" width="236" height="128" rx="8"/>
+  <text class="ink sans" x="952" y="64" font-size="15" font-weight="600">4. Coding agent</text>
+  <text class="good mono" x="952" y="96" font-size="13" font-weight="600">183 tokens (−99.6%)</text>
+  <text class="ink2 sans" x="952" y="120" font-size="13.5">0 secrets exposed to cloud</text>
 </svg>

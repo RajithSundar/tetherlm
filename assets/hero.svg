@@ -1,145 +1,105 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" width="1200" height="480" fill="none">
-  <defs>
-    <!-- Eased multi-stop radial glow (no visible gradient edge) -->
-    <radialGradient id="ambientGlow" cx="76%" cy="22%" r="68%">
-      <stop offset="0%" stop-color="#10B981" stop-opacity="0.14"/>
-      <stop offset="22%" stop-color="#10B981" stop-opacity="0.08"/>
-      <stop offset="48%" stop-color="#0EA5E9" stop-opacity="0.035"/>
-      <stop offset="76%" stop-color="#09090B" stop-opacity="0.01"/>
-      <stop offset="100%" stop-color="#09090B" stop-opacity="0"/>
-    </radialGradient>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="1200" height="440" role="img" aria-labelledby="title desc">
+  <title id="title">TetherLM overview and terminal HUD</title>
+  <desc id="desc">Left: TetherLM title, description, npx tetherlm@latest init command, and measured reduction from 47,016 to 898 cloud tokens with 0 secrets exposed. Right: tetherlm hud terminal showing OnePlus 15R at 29.6 degrees Celsius and three completed NPU tool calls.</desc>
+  <style>
+    .page { fill: #ffffff; stroke: #e4e4e7; }
+    .panel { fill: #fafafa; stroke: #e4e4e7; }
+    .cmd { fill: #f4f4f5; stroke: #d4d4d8; }
+    .rule { stroke: #e4e4e7; }
+    .ink { fill: #18181b; }
+    .ink2 { fill: #52525b; }
+    .muted { fill: #71717a; }
+    .good { fill: #15803d; }
+    .dot { fill: #d4d4d8; }
+    .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .tab { font-variant-numeric: tabular-nums; }
 
-    <linearGradient id="bgSurface" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#0E0E12"/>
-      <stop offset="100%" stop-color="#09090B"/>
-    </linearGradient>
+    @media (prefers-color-scheme: dark) {
+      .page { fill: #18181b; stroke: #2e2e32; }
+      .panel { fill: #1f1f23; stroke: #323238; }
+      .cmd { fill: #121215; stroke: #323238; }
+      .rule { stroke: #2c2c31; }
+      .ink { fill: #f4f4f5; }
+      .ink2 { fill: #a1a1aa; }
+      .muted { fill: #71717a; }
+      .good { fill: #4ade80; }
+      .dot { fill: #3f3f46; }
+    }
+  </style>
 
-    <!-- Top-lit 1px translucent hairline (light catching top edge) -->
-    <linearGradient id="outerStroke" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.16"/>
-      <stop offset="35%" stop-color="#FFFFFF" stop-opacity="0.07"/>
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.04"/>
-    </linearGradient>
+  <!-- Outer frame (solid neutral, 1px hairline) -->
+  <rect class="page" x="0.5" y="0.5" width="1199" height="439" rx="12"/>
 
-    <linearGradient id="cardSurface" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#16161D"/>
-      <stop offset="100%" stop-color="#101015"/>
-    </linearGradient>
+  <!-- Left column (shared x=48 text line) -->
+  <text class="ink sans" x="48" y="88" font-size="40" font-weight="600" letter-spacing="-0.8">TetherLM</text>
 
-    <linearGradient id="cardStroke" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.18"/>
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05"/>
-    </linearGradient>
+  <text class="ink2 sans" x="48" y="128" font-size="16">Scrub secrets and compress logs on your Android phone's NPU</text>
+  <text class="ink2 sans" x="48" y="152" font-size="16">over USB-C before they reach Claude Code, Cursor, or Antigravity.</text>
 
-    <style>
-      .sans { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-      .mono { font-family: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
-      .tabular { font-variant-numeric: tabular-nums; }
-    </style>
-  </defs>
+  <!-- Install box (box set at x=48, 40px height, 8px radius) -->
+  <rect class="cmd" x="48" y="180" width="296" height="40" rx="8"/>
+  <text class="muted mono" x="64" y="205" font-size="14">$</text>
+  <text class="ink mono" x="80" y="205" font-size="14" font-weight="500">npx tetherlm@latest init</text>
 
-  <!-- Outer Frame -->
-  <rect x="0.5" y="0.5" width="1199" height="479" rx="20" fill="url(#bgSurface)" stroke="url(#outerStroke)"/>
-  <rect x="0.5" y="0.5" width="1199" height="479" rx="20" fill="url(#ambientGlow)"/>
+  <line class="rule" x1="48" y1="252" x2="544" y2="252"/>
 
-  <!-- Left Column: Product Positioning -->
-  <!-- Eyebrow Pill -->
-  <rect x="56" y="58" width="276" height="28" rx="14" fill="#14141A" stroke="#FFFFFF" stroke-opacity="0.1"/>
-  <circle cx="72" cy="72" r="4" fill="#10B981"/>
-  <text x="84" y="76" class="mono" font-size="11" font-weight="600" letter-spacing="0.06em" fill="#D4D4D8">USB-C NPU SIDECAR · MCP</text>
+  <!-- Primary figure given clear weight (U23), secondary facts quiet below -->
+  <text class="good sans tab" x="48" y="308" font-size="36" font-weight="600" letter-spacing="-0.7">898 cloud tokens</text>
+  <text class="ink2 sans tab" x="340" y="308" font-size="16">instead of 47,016 (−98.1%)</text>
 
-  <!-- Display Title (-0.03em tracking) -->
-  <text x="54" y="148" class="sans" font-size="54" font-weight="700" letter-spacing="-0.03em" fill="#FAFAFA">TetherLM</text>
+  <text class="ink sans tab" x="48" y="348" font-size="15" font-weight="600">0 of 517 secrets sent to cloud</text>
+  <text class="muted sans" x="272" y="348" font-size="15">Two-stage regex and entropy redaction</text>
 
-  <!-- Digestible Value Prop (65ch rhythm) -->
-  <text x="56" y="190" class="sans" font-size="17" font-weight="400" letter-spacing="-0.01em" fill="#A1A1AA">
-    Stop paying cloud LLMs to read 45,000 lines of log noise
-  </text>
-  <text x="56" y="215" class="sans" font-size="17" font-weight="400" letter-spacing="-0.01em" fill="#A1A1AA">
-    and leaked secrets. Offload it to the phone NPU on your desk.
-  </text>
+  <text class="ink sans tab" x="48" y="380" font-size="15" font-weight="600">6,095 tok/s prompt on Hexagon NPU</text>
+  <text class="muted sans tab" x="318" y="380" font-size="15">OnePlus 15R, +0.0°C</text>
 
-  <!-- Command Pill -->
-  <rect x="56" y="246" width="332" height="42" rx="10" fill="#131318" stroke="url(#cardStroke)"/>
-  <text x="74" y="272" class="mono" font-size="13.5" fill="#71717A">$</text>
-  <text x="92" y="272" class="mono" font-size="13.5" font-weight="500" fill="#F4F4F5">npx tetherlm@latest init</text>
+  <!-- Right column: realistic terminal window (x=592..1152, w=560) -->
+  <rect class="panel" x="592" y="40" width="560" height="360" rx="10"/>
 
-  <!-- 3 Proof Metric Cards (tabular-nums) -->
-  <!-- Metric 1 -->
-  <rect x="56" y="322" width="164" height="100" rx="12" fill="url(#cardSurface)" stroke="url(#cardStroke)"/>
-  <text x="74" y="364" class="sans tabular" font-size="30" font-weight="700" letter-spacing="-0.025em" fill="#10B981">−98.1%</text>
-  <text x="74" y="390" class="sans" font-size="12.5" font-weight="500" fill="#E4E4E7">Cloud input tokens</text>
-  <text x="74" y="408" class="sans" font-size="11.5" fill="#71717A">47,016 → 898 tok</text>
+  <!-- Window header (centered on y=64) -->
+  <circle class="dot" cx="616" cy="64" r="4.5"/>
+  <circle class="dot" cx="632" cy="64" r="4.5"/>
+  <circle class="dot" cx="648" cy="64" r="4.5"/>
+  <text class="muted mono" x="672" y="68" font-size="13">tetherlm hud</text>
+  <text class="good mono" x="1128" y="68" font-size="12.5" font-weight="500" text-anchor="end">HTP0 connected</text>
 
-  <!-- Metric 2 -->
-  <rect x="234" y="322" width="164" height="100" rx="12" fill="url(#cardSurface)" stroke="url(#cardStroke)"/>
-  <text x="252" y="364" class="sans tabular" font-size="30" font-weight="700" letter-spacing="-0.025em" fill="#FAFAFA">0 / 517</text>
-  <text x="252" y="390" class="sans" font-size="12.5" font-weight="500" fill="#E4E4E7">Secrets exposed</text>
-  <text x="252" y="408" class="sans" font-size="11.5" fill="#71717A">2-stage ingress/egress</text>
+  <line class="rule" x1="592" y1="88" x2="1152" y2="88"/>
 
-  <!-- Metric 3 -->
-  <rect x="412" y="322" width="176" height="100" rx="12" fill="url(#cardSurface)" stroke="url(#cardStroke)"/>
-  <text x="430" y="364" class="sans tabular" font-size="30" font-weight="700" letter-spacing="-0.025em" fill="#38BDF8">6,095 t/s</text>
-  <text x="430" y="390" class="sans" font-size="12.5" font-weight="500" fill="#E4E4E7">Hexagon NPU prompt</text>
-  <text x="430" y="408" class="sans" font-size="11.5" fill="#71717A">36.6 t/s gen · +0.0°C</text>
+  <!-- Device summary (shared x=616 left edge, x=1128 right edge) -->
+  <text class="ink sans" x="616" y="120" font-size="15" font-weight="600">OnePlus 15R</text>
+  <text class="muted mono" x="1128" y="120" font-size="13" text-anchor="end">Snapdragon 8 Gen 5</text>
 
-  <!-- Right Column: Live HUD Window Preview -->
-  <rect x="632" y="56" width="512" height="366" rx="14" fill="url(#cardSurface)" stroke="url(#cardStroke)"/>
+  <text class="ink2 mono" x="616" y="148" font-size="13">29.6°C</text>
+  <text class="ink2 mono" x="704" y="148" font-size="13">85% charging</text>
+  <text class="ink2 mono" x="840" y="148" font-size="13">3.2 GB RAM free</text>
 
-  <!-- Window Chrome -->
-  <circle cx="656" cy="80" r="5" fill="#27272A"/>
-  <circle cx="672" cy="80" r="5" fill="#27272A"/>
-  <circle cx="688" cy="80" r="5" fill="#27272A"/>
-  <text x="712" y="84" class="mono" font-size="12" fill="#71717A">tetherlm hud</text>
+  <line class="rule" x1="616" y1="172" x2="1128" y2="172"/>
 
-  <!-- Status Badge -->
-  <rect x="1010" y="67" width="116" height="24" rx="12" fill="#052E16" fill-opacity="0.7" stroke="#10B981" stroke-opacity="0.35"/>
-  <circle cx="1024" cy="79" r="3.5" fill="#10B981"/>
-  <text x="1034" y="83" class="mono" font-size="10.5" font-weight="600" fill="#34D399">ONLINE · HTP0</text>
+  <!-- Session totals -->
+  <text class="muted sans" x="616" y="200" font-size="13">Cloud tokens saved</text>
+  <text class="ink mono" x="1128" y="200" font-size="14" font-weight="600" text-anchor="end">47,826 (−99.5%)</text>
 
-  <line x1="632" y1="104" x2="1144" y2="104" stroke="#FFFFFF" stroke-opacity="0.07"/>
+  <text class="muted sans" x="616" y="226" font-size="13">Secrets redacted locally</text>
+  <text class="ink mono" x="1128" y="226" font-size="14" font-weight="600" text-anchor="end">508</text>
 
-  <!-- Device Telemetry Block -->
-  <text x="656" y="134" class="mono" font-size="11" letter-spacing="0.05em" fill="#71717A">CONNECTED DEVICE</text>
-  <text x="656" y="158" class="sans" font-size="15" font-weight="600" fill="#F4F4F5">OnePlus 15R</text>
-  <text x="760" y="158" class="mono" font-size="12.5" fill="#71717A">Snapdragon 8 Gen 5 · Android 16</text>
+  <line class="rule" x1="616" y1="248" x2="1128" y2="248"/>
 
-  <!-- Telemetry Pills -->
-  <rect x="656" y="174" width="138" height="32" rx="8" fill="#0D0D11" stroke="#FFFFFF" stroke-opacity="0.06"/>
-  <text x="670" y="194" class="mono" font-size="12" fill="#A1A1AA">Temp </text>
-  <text x="712" y="194" class="mono" font-size="12" font-weight="600" fill="#34D399">29.6°C</text>
+  <!-- Recent tool calls table (strict column edges: x=616, x=792, x=984, x=1128) -->
+  <text class="ink mono" x="616" y="280" font-size="13">compress_log</text>
+  <text class="good mono" x="792" y="280" font-size="13">−44,581 tok</text>
+  <text class="ink2 mono" x="984" y="280" font-size="13">498 secrets</text>
+  <text class="muted mono" x="1128" y="280" font-size="13" text-anchor="end">5.2s</text>
 
-  <rect x="804" y="174" width="144" height="32" rx="8" fill="#0D0D11" stroke="#FFFFFF" stroke-opacity="0.06"/>
-  <text x="818" y="194" class="mono" font-size="12" fill="#A1A1AA">Batt </text>
-  <text x="860" y="194" class="mono" font-size="12" font-weight="600" fill="#34D399">83% USB</text>
+  <text class="ink mono" x="616" y="312" font-size="13">triage_files</text>
+  <text class="good mono" x="792" y="312" font-size="13">−2,920 tok</text>
+  <text class="ink2 mono" x="984" y="312" font-size="13">5 secrets</text>
+  <text class="muted mono" x="1128" y="312" font-size="13" text-anchor="end">1.1s</text>
 
-  <rect x="958" y="174" width="162" height="32" rx="8" fill="#0D0D11" stroke="#FFFFFF" stroke-opacity="0.06"/>
-  <text x="972" y="194" class="mono" font-size="12" fill="#A1A1AA">RAM </text>
-  <text x="1008" y="194" class="mono" font-size="12" font-weight="600" fill="#E4E4E7">3.2 GB free</text>
+  <text class="ink mono" x="616" y="344" font-size="13">private_summarize</text>
+  <text class="good mono" x="792" y="344" font-size="13">−325 tok</text>
+  <text class="ink2 mono" x="984" y="344" font-size="13">5 secrets</text>
+  <text class="muted mono" x="1128" y="344" font-size="13" text-anchor="end">0.8s</text>
 
-  <line x1="656" y1="224" x2="1120" y2="224" stroke="#FFFFFF" stroke-opacity="0.06"/>
-
-  <!-- Recent NPU Tool Stream -->
-  <text x="656" y="250" class="mono" font-size="11" letter-spacing="0.05em" fill="#71717A">LIVE SIDECAR INTERCEPTS</text>
-
-  <!-- Row 1 -->
-  <rect x="656" y="264" width="464" height="38" rx="8" fill="#0D0D11" stroke="#FFFFFF" stroke-opacity="0.05"/>
-  <text x="672" y="287" class="mono" font-size="12.5" font-weight="600" fill="#38BDF8">compress_log</text>
-  <text x="816" y="287" class="mono" font-size="12" fill="#34D399">−99.6% (44,581 tok)</text>
-  <text x="982" y="287" class="mono" font-size="12" fill="#C084FC">498 sec</text>
-  <text x="1056" y="287" class="mono" font-size="11.5" fill="#71717A">5.2s</text>
-
-  <!-- Row 2 -->
-  <rect x="656" y="310" width="464" height="38" rx="8" fill="#0D0D11" stroke="#FFFFFF" stroke-opacity="0.05"/>
-  <text x="672" y="333" class="mono" font-size="12.5" font-weight="600" fill="#38BDF8">triage_files</text>
-  <text x="816" y="333" class="mono" font-size="12" fill="#34D399">−99.0% (2,920 tok)</text>
-  <text x="982" y="333" class="mono" font-size="12" fill="#C084FC">5 sec</text>
-  <text x="1056" y="333" class="mono" font-size="11.5" fill="#71717A">1.1s</text>
-
-  <!-- Row 3 -->
-  <rect x="656" y="356" width="464" height="38" rx="8" fill="#0D0D11" stroke="#FFFFFF" stroke-opacity="0.05"/>
-  <text x="672" y="379" class="mono" font-size="12.5" font-weight="600" fill="#38BDF8">private_diff</text>
-  <text x="816" y="379" class="mono" font-size="12" fill="#34D399">−98.9% (25,551 tok)</text>
-  <text x="982" y="379" class="mono" font-size="12" fill="#FBBF24">16 sec</text>
-  <text x="1056" y="379" class="mono" font-size="11.5" fill="#71717A">2.1s</text>
+  <text class="muted mono" x="616" y="380" font-size="12">127.0.0.1:8080 over USB ADB</text>
 </svg>
