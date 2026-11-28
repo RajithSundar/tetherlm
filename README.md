@@ -3,6 +3,7 @@
 </p>
 
 <p align="center">
+  <a href="https://www.npmjs.com/package/tetherlm"><img src="https://img.shields.io/npm/v/tetherlm.svg" alt="npm version" /></a>
   <a href="https://github.com/RajithSundar/tetherlm/actions/workflows/ci.yml"><img src="https://github.com/RajithSundar/tetherlm/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg" alt="License" /></a>
   <a href="./package.json"><img src="https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg" alt="Node >= 20" /></a>
@@ -37,8 +38,6 @@ Open a second terminal anytime to watch live NPU intercepts, blocked secrets, an
 ```bash
 npx tetherlm@latest hud
 ```
-
-> **Running from source before npm release?** Clone the repo, run `npm install && npm run build`, and replace `npx tetherlm@latest` with `node dist/src/cli.js`.
 
 ---
 
