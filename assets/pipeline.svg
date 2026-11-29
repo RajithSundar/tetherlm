@@ -1,64 +1,68 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 184" width="1200" height="184" role="img" aria-labelledby="t d">
-  <title id="t">Request flow from workspace to cloud coding agent</title>
-  <desc id="d">Four steps in order: 1. Raw crash log (44,764 tokens, 517 secrets), 2. Local firewall (blocks sensitive dirs and redacts secrets), 3. Phone NPU over USB (Gemma 4 E2B on 127.0.0.1), 4. Cloud agent (183 tokens, 0 secrets).</desc>
+  <title id="t">How a request flows through TetherLM</title>
+  <desc id="d">Four steps in order: 1. Workspace file or log, 2. Local firewall blocks sensitive directories and redacts secrets, 3. Phone NPU over USB-C summarizes on 127.0.0.1, 4. Coding agent receives compact, verified output.</desc>
   <style>
-    .page { fill: #ffffff; stroke: #e4e4e7; }
-    .card { fill: #fafafa; stroke: #e4e4e7; }
-    .ink { fill: #18181b; }
-    .ink2 { fill: #52525b; }
-    .muted { fill: #71717a; }
-    .good { fill: #15803d; }
-    .bad { fill: #b91c1c; }
-    .arrow { stroke: #a1a1aa; }
-    .arrowhead { fill: #a1a1aa; }
+    .page { fill: #faf7f2; stroke: #e6dfd5; }
+    .card { fill: #ffffff; stroke: #e2dad0; }
+    .card-accent { fill: #ffffff; stroke: #d97757; }
+    .ink { fill: #1f1e1b; }
+    .ink2 { fill: #5e5a53; }
+    .accent { fill: #c65d3b; }
+    .good { fill: #1f7a4c; }
+    .arrow { stroke: #b8afa3; }
+    .arrowhead { fill: #b8afa3; }
     .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
-    .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
 
     @media (prefers-color-scheme: dark) {
-      .page { fill: #18181b; stroke: #2e2e32; }
-      .card { fill: #1f1f23; stroke: #323238; }
-      .ink { fill: #f4f4f5; }
-      .ink2 { fill: #a1a1aa; }
-      .muted { fill: #71717a; }
+      .page { fill: #171614; stroke: #2c2a26; }
+      .card { fill: #1f1e1b; stroke: #33302b; }
+      .card-accent { fill: #1f1e1b; stroke: #d97757; }
+      .ink { fill: #f5f2ec; }
+      .ink2 { fill: #aba49a; }
+      .accent { fill: #e38c6f; }
       .good { fill: #4ade80; }
-      .bad { fill: #f87171; }
-      .arrow { stroke: #52525b; }
-      .arrowhead { fill: #52525b; }
+      .arrow { stroke: #57524a; }
+      .arrowhead { fill: #57524a; }
     }
   </style>
 
-  <rect class="page" x="0.5" y="0.5" width="1199" height="183" rx="12"/>
+  <rect class="page" x="0.5" y="0.5" width="1199" height="183" rx="14"/>
 
-  <!-- Step 1 (real sequential order -> simple 1. 2. 3. 4. allowed by U2) -->
-  <rect class="card" x="32" y="28" width="252" height="128" rx="8"/>
-  <text class="ink sans" x="52" y="64" font-size="15" font-weight="600">1. Raw crash log</text>
-  <text class="bad mono" x="52" y="96" font-size="13">44,764 tokens</text>
-  <text class="ink2 sans" x="52" y="120" font-size="13.5">517 keys, JWTs, emails, IPs</text>
+  <!-- Step 1 -->
+  <rect class="card" x="32" y="28" width="252" height="128" rx="10"/>
+  <text class="accent mono" x="52" y="54" font-size="11.5" font-weight="600">01 · WORKSPACE</text>
+  <text class="ink sans" x="52" y="80" font-size="15.5" font-weight="600">Raw log or diff</text>
+  <text class="ink2 sans" x="52" y="106" font-size="13">Crash logs, stack traces,</text>
+  <text class="ink2 sans" x="52" y="126" font-size="13">large files, or git diffs</text>
 
   <line class="arrow" x1="292" y1="92" x2="316" y2="92" stroke-width="1.5"/>
   <polygon class="arrowhead" points="316,88 324,92 316,96"/>
 
   <!-- Step 2 -->
-  <rect class="card" x="332" y="28" width="252" height="128" rx="8"/>
-  <text class="ink sans" x="352" y="64" font-size="15" font-weight="600">2. Local scrubber</text>
-  <text class="ink2 sans" x="352" y="96" font-size="13.5">Blocks .ssh, .aws, .git, *.pem</text>
-  <text class="ink2 sans" x="352" y="120" font-size="13.5">Masks credentials on your PC</text>
+  <rect class="card" x="332" y="28" width="252" height="128" rx="10"/>
+  <text class="accent mono" x="352" y="54" font-size="11.5" font-weight="600">02 · LOCAL PC</text>
+  <text class="ink sans" x="352" y="80" font-size="15.5" font-weight="600">Firewall &amp; scrubber</text>
+  <text class="ink2 sans" x="352" y="106" font-size="13">Blocks .ssh, .aws, .git, *.pem</text>
+  <text class="ink2 sans" x="352" y="126" font-size="13">Masks keys, tokens, emails, IPs</text>
 
   <line class="arrow" x1="592" y1="92" x2="616" y2="92" stroke-width="1.5"/>
   <polygon class="arrowhead" points="616,88 624,92 616,96"/>
 
   <!-- Step 3 -->
-  <rect class="card" x="632" y="28" width="252" height="128" rx="8"/>
-  <text class="ink sans" x="652" y="64" font-size="15" font-weight="600">3. Phone NPU over USB</text>
-  <text class="ink2 mono" x="652" y="96" font-size="13">Gemma 4 E2B (6,095 tok/s)</text>
-  <text class="ink2 sans" x="652" y="120" font-size="13.5">Extracts JSON on 127.0.0.1</text>
+  <rect class="card-accent" x="632" y="28" width="252" height="128" rx="10" stroke-width="1.25"/>
+  <text class="accent mono" x="652" y="54" font-size="11.5" font-weight="600">03 · USB-C (127.0.0.1)</text>
+  <text class="ink sans" x="652" y="80" font-size="15.5" font-weight="600">Phone NPU sidecar</text>
+  <text class="ink2 sans" x="652" y="106" font-size="13">Runs Gemma 4 E2B locally</text>
+  <text class="ink2 sans" x="652" y="126" font-size="13">Zero laptop RAM or Wi-Fi</text>
 
   <line class="arrow" x1="892" y1="92" x2="916" y2="92" stroke-width="1.5"/>
   <polygon class="arrowhead" points="916,88 924,92 916,96"/>
 
   <!-- Step 4 -->
-  <rect class="card" x="932" y="28" width="236" height="128" rx="8"/>
-  <text class="ink sans" x="952" y="64" font-size="15" font-weight="600">4. Coding agent</text>
-  <text class="good mono" x="952" y="96" font-size="13" font-weight="600">183 tokens (−99.6%)</text>
-  <text class="ink2 sans" x="952" y="120" font-size="13.5">0 secrets exposed to cloud</text>
+  <rect class="card" x="932" y="28" width="236" height="128" rx="10"/>
+  <text class="good mono" x="952" y="54" font-size="11.5" font-weight="600">04 · EGRESS VERIFIED</text>
+  <text class="ink sans" x="952" y="80" font-size="15.5" font-weight="600">Coding agent</text>
+  <text class="ink2 sans" x="952" y="106" font-size="13">Receives compact JSON</text>
+  <text class="ink2 sans" x="952" y="126" font-size="13">No raw secrets sent to cloud</text>
 </svg>
