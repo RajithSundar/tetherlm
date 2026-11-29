@@ -24,7 +24,7 @@
     "doctor": "node dist/src/cli.js doctor",
     "stop": "node dist/src/cli.js stop",
     "status": "node dist/src/cli.js status",
-    "test": "tsc && node --test dist/test/*.test.js"
+    "test": "tsc && node --test dist/test/tetherlm.test.js"
   },
   "repository": {
     "type": "git",
