@@ -6,7 +6,7 @@ import { runLiveHud } from "./hud.js";
 import { runInitWizard } from "./init.js";
 import { startStdioServer } from "./server.js";
 
-const VERSION = "0.3.1";
+const VERSION = "0.3.2";
 
 function parseFlag(args: string[], flag: string): string | undefined {
   const idx = args.indexOf(flag);
