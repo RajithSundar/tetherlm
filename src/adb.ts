@@ -201,6 +201,11 @@ export class AdbBridge extends EventEmitter {
         }
       });
 
+      // A missing or unrunnable adb is reported asynchronously, so try/catch cannot see it
+      proc.on("error", () => {
+        this.trackerProc = null;
+      });
+
       proc.on("exit", () => {
         this.trackerProc = null;
       });
