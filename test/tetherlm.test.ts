@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import {
+  AdbBridge,
   selectPreferredSerial,
   validateDeviceDir,
   validatePort,
@@ -184,6 +185,21 @@ describe("ADB Multi-Device Selection & Input Validation", () => {
     assert.throws(() => validateSafeToken("gemma.gguf; rm -rf /", "modelFile"));
     assert.throws(() => validateSafeToken("../secret.gguf", "modelFile"));
     assert.throws(() => validateDeviceDir("/data/local/tmp/../../etc"));
+  });
+});
+
+describe("ADB Device Tracking", () => {
+  it("survives a missing adb binary and clears the failed tracker", async () => {
+    const bridge = new AdbBridge();
+    bridge.adbPath = path.join(os.tmpdir(), "tetherlm-missing-dir", "adb");
+    bridge.startTracking();
+
+    // The spawn error arrives asynchronously; without a listener it is uncaught.
+    const deadline = Date.now() + 2000;
+    while (bridge["trackerProc"] !== null && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    assert.equal(bridge["trackerProc"], null);
   });
 });
 
