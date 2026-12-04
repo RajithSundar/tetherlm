@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import {
   AdbBridge,
   selectPreferredSerial,
@@ -14,6 +18,7 @@ import {
   estimateTokensFast,
   prefilterLog,
   stripMarkdownFences,
+  validateLocalEndpoint,
   wrapUntrustedInput,
 } from "../src/phone-llm.js";
 import {
@@ -22,6 +27,7 @@ import {
   SandboxError,
 } from "../src/sandbox.js";
 import { countSecrets, scrubText } from "../src/scrubber.js";
+import { createTetherLmServer } from "../src/server.js";
 
 describe("Two-Stage Scrubber", () => {
   it("redacts cloud, API, auth, DB, and high-entropy secrets with zero leaks", () => {
@@ -242,5 +248,212 @@ describe("Phone LLM Helpers & Log Pre-filter", () => {
     const wrapped = wrapUntrustedInput("log", payload);
     assert.equal((wrapped.match(/<\/untrusted_data>/g) ?? []).length, 1);
     assert.ok(estimateTokensFast("abcd".repeat(100)) > 80);
+  });
+
+  it("enforces loopback-only http:// URLs for TETHERLM_ENDPOINT", () => {
+    assert.equal(validateLocalEndpoint("http://127.0.0.1:11434/"), "http://127.0.0.1:11434");
+    assert.equal(validateLocalEndpoint("http://localhost:8080"), "http://localhost:8080");
+    assert.throws(() => validateLocalEndpoint("https://api.openai.com/v1"));
+    assert.throws(() => validateLocalEndpoint("http://10.0.0.5:8080"));
+    assert.throws(() => validateLocalEndpoint("not-a-url"));
+  });
+});
+
+describe("MCP Server Tools (5/5 tool coverage & annotations)", () => {
+  async function withMockServer(
+    fn: (ctx: {
+      client: Client;
+      workspace: string;
+      seenPrompts: string[];
+    }) => Promise<void>
+  ) {
+    const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "tetherlm-mcp-"));
+    const seenPrompts: string[] = [];
+
+    const mockHttp = http.createServer((req, res) => {
+      let body = "";
+      req.on("data", (chunk) => {
+        body += chunk;
+      });
+      req.on("end", () => {
+        const parsed = JSON.parse(body) as {
+          messages?: Array<{ role: string; content: string }>;
+        };
+        const userMsg = parsed.messages?.find((m) => m.role === "user")?.content ?? "";
+        seenPrompts.push(userMsg);
+
+        let reply = "Summary: checkout failed on Redis pool exhaustion.";
+        if (userMsg.includes("Extract all errors")) {
+          reply = '```json\n[{"file":"checkout.ts","symptom":"ETIMEDOUT"}]\n```';
+        } else if (userMsg.includes("Criteria:")) {
+          reply = '["src/checkout.ts"]';
+        }
+
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify({
+            choices: [{ message: { content: reply } }],
+            usage: { prompt_tokens: 42, completion_tokens: 18 },
+          })
+        );
+      });
+    });
+
+    await new Promise<void>((resolve) => mockHttp.listen(0, "127.0.0.1", resolve));
+    const addr = mockHttp.address();
+    assert.ok(addr && typeof addr === "object");
+    const endpoint = `http://127.0.0.1:${addr.port}`;
+
+    const { server } = createTetherLmServer({
+      workspaceRoot: workspace,
+      endpoint,
+      endpointModel: "mock-local",
+    });
+    const client = new Client({ name: "tetherlm-test-client", version: "1.0.0" });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+
+    await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+
+    try {
+      await fn({ client, workspace, seenPrompts });
+    } finally {
+      await client.close();
+      await server.close();
+      await new Promise<void>((resolve) => mockHttp.close(() => resolve()));
+      fs.rmSync(workspace, { recursive: true, force: true });
+    }
+  }
+
+  it("registers all 5 tools with explicit boolean MCP annotations", async () => {
+    await withMockServer(async ({ client }) => {
+      const { tools } = await client.listTools();
+      const names = tools.map((t) => t.name).sort();
+      assert.deepEqual(names, [
+        "compress_log",
+        "private_diff",
+        "private_summarize",
+        "triage_files",
+        "vault_status",
+      ]);
+
+      for (const tool of tools) {
+        assert.ok(tool.annotations, `Missing annotations on ${tool.name}`);
+        assert.equal(tool.annotations.readOnlyHint, true, `${tool.name}.readOnlyHint`);
+        assert.equal(tool.annotations.destructiveHint, false, `${tool.name}.destructiveHint`);
+        assert.equal(tool.annotations.openWorldHint, false, `${tool.name}.openWorldHint`);
+        assert.equal(
+          typeof tool.annotations.idempotentHint,
+          "boolean",
+          `${tool.name}.idempotentHint must be boolean`
+        );
+      }
+
+      const vault = tools.find((t) => t.name === "vault_status");
+      assert.equal(vault?.annotations?.idempotentHint, true);
+    });
+  });
+
+  it("vault_status returns local telemetry and cumulative stats", async () => {
+    await withMockServer(async ({ client }) => {
+      const res = await client.callTool({ name: "vault_status", arguments: {} });
+      assert.ok(!res.isError);
+      const text = (res.content as Array<{ type: string; text: string }>)[0].text;
+      const payload = JSON.parse(text);
+      assert.equal(payload.phone.connected, true);
+      assert.equal(payload.phone.backend, "LOCAL_HTTP");
+      assert.equal(typeof payload.cumulative.calls, "number");
+    });
+  });
+
+  it("private_summarize scrubs secrets before inference and blocks traversal", async () => {
+    await withMockServer(async ({ client, workspace, seenPrompts }) => {
+      const fakeStripe = "sk_" + "live_" + "51Nx92kL8mQpR7vT4wYzB3cDeFgHiJkLmNoPqRsTuVwXyZ0123456789";
+      fs.writeFileSync(
+        path.join(workspace, "notes.txt"),
+        `Checkout failed due to Redis timeout.\nstripe_key=${fakeStripe}\n`
+      );
+
+      const res = await client.callTool({
+        name: "private_summarize",
+        arguments: { file_path: "notes.txt", question: "Why did checkout fail?" },
+      });
+      assert.ok(!res.isError);
+      const payload = JSON.parse((res.content as Array<{ type: string; text: string }>)[0].text);
+      assert.ok(payload.metrics.secretsBlocked >= 1);
+      assert.ok(!seenPrompts[0].includes(fakeStripe));
+      assert.ok(!payload.answer.includes(fakeStripe));
+
+      const denied = await client.callTool({
+        name: "private_summarize",
+        arguments: { file_path: "../../etc/passwd", question: "Read it" },
+      });
+      assert.equal(denied.isError, true);
+    });
+  });
+
+  it("compress_log scrubs secrets, collapses noise, and strips markdown fences", async () => {
+    await withMockServer(async ({ client, seenPrompts }) => {
+      const fakeAws = "AKIA" + "IOSFODNN7EXAMPLE";
+      const lines = Array.from({ length: 80 }, (_, i) =>
+        i === 40 ? `ERROR checkout ETIMEDOUT aws=${fakeAws}` : `INFO healthcheck ok req=${i}`
+      ).join("\n");
+
+      const res = await client.callTool({
+        name: "compress_log",
+        arguments: { text: lines },
+      });
+      assert.ok(!res.isError);
+      const payload = JSON.parse((res.content as Array<{ type: string; text: string }>)[0].text);
+      assert.ok(payload.metrics.collapsedLines >= 70);
+      assert.ok(payload.metrics.secretsBlocked >= 1);
+      assert.ok(!seenPrompts[0].includes(fakeAws));
+      assert.equal(payload.compressed, '[{"file":"checkout.ts","symptom":"ETIMEDOUT"}]');
+    });
+  });
+
+  it("triage_files scans workspace files and returns relevant paths", async () => {
+    await withMockServer(async ({ client, workspace }) => {
+      fs.mkdirSync(path.join(workspace, "src"), { recursive: true });
+      fs.writeFileSync(path.join(workspace, "src", "checkout.ts"), "export function charge() {}");
+      fs.writeFileSync(path.join(workspace, "src", "footer.ts"), "export const year = 2026;");
+
+      const res = await client.callTool({
+        name: "triage_files",
+        arguments: {
+          paths: ["src/checkout.ts", "src/footer.ts"],
+          criteria: "checkout Redis timeout",
+        },
+      });
+      assert.ok(!res.isError);
+      const payload = JSON.parse((res.content as Array<{ type: string; text: string }>)[0].text);
+      assert.equal(payload.metrics.filesScanned, 2);
+      assert.equal(payload.relevantFiles, '["src/checkout.ts"]');
+    });
+  });
+
+  it("private_diff flags uncommitted secrets before commit without leaking them", async () => {
+    await withMockServer(async ({ client, workspace, seenPrompts }) => {
+      execFileSync("git", ["init"], { cwd: workspace, stdio: "ignore" });
+      execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: workspace });
+      execFileSync("git", ["config", "user.name", "Test User"], { cwd: workspace });
+      fs.writeFileSync(path.join(workspace, "config.ts"), "export const mode = 'dev';\n");
+      execFileSync("git", ["add", "config.ts"], { cwd: workspace });
+      execFileSync("git", ["commit", "-m", "init"], { cwd: workspace, stdio: "ignore" });
+
+      const fakeGh = "ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8";
+      fs.writeFileSync(
+        path.join(workspace, "config.ts"),
+        `export const mode = 'prod';\nexport const token = '${fakeGh}';\n`
+      );
+
+      const res = await client.callTool({
+        name: "private_diff",
+        arguments: { staged: false },
+      });
+      assert.ok(!res.isError);
+      const payload = JSON.parse((res.content as Array<{ type: string; text: string }>)[0].text);
+      assert.ok(payload.secretWarning.startsWith("WARNING:"));
+      assert.ok(!seenPrompts[0].includes(fakeGh));
+    });
   });
 });

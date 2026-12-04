@@ -85,6 +85,8 @@ npx tetherlm@latest hud
 | `TETHERLM_PORT` | `8080` | Localhost TCP port forwarded over USB ADB. |
 | `TETHERLM_SERIAL` | *(auto)* | Pin a specific ADB serial (physical phones take priority over emulators). |
 | `TETHERLM_ROOT` | `process.cwd()` | Workspace sandbox root directory. |
+| `TETHERLM_ENDPOINT` | *(unset)* | Optional loopback `http://127.0.0.1:...` OpenAI-compatible server (e.g., local Ollama or `llama-server`) when no phone is attached. Non-loopback URLs are rejected. |
+| `TETHERLM_ENDPOINT_MODEL` | `tetherlm-local` | Model name sent to `TETHERLM_ENDPOINT`. |
 
 </details>
 

@@ -1,6 +1,6 @@
 {
   "name": "tetherlm",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Plug in your Android phone over USB-C. Cut coding-agent cloud tokens by 98% and keep secrets off the cloud using your phone's NPU.",
   "type": "module",
   "main": "dist/src/server.js",

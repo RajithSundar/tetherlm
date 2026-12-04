@@ -4,12 +4,13 @@ import { promisify } from "node:util";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { AdbBridge } from "./adb.js";
+import { AdbBridge, type PhoneTelemetry } from "./adb.js";
 import {
   estimateTokensFast,
   PhoneLlmClient,
   prefilterLog,
   stripMarkdownFences,
+  validateLocalEndpoint,
   wrapUntrustedInput,
 } from "./phone-llm.js";
 import { readSandboxedTextFile, SandboxError } from "./sandbox.js";
@@ -24,6 +25,8 @@ export interface ServerOptions {
   port?: number;
   backend?: string;
   modelFile?: string;
+  endpoint?: string;
+  endpointModel?: string;
 }
 
 function errorReply(err: unknown) {
@@ -55,27 +58,72 @@ export function createTetherLmServer(options: ServerOptions = {}): {
   const workspaceRoot = path.resolve(
     options.workspaceRoot ?? process.env.TETHERLM_ROOT ?? process.cwd()
   );
+  const localEndpointRaw = options.endpoint ?? process.env.TETHERLM_ENDPOINT;
+  const localEndpoint = localEndpointRaw ? validateLocalEndpoint(localEndpointRaw) : null;
+  const endpointModel =
+    options.endpointModel ?? process.env.TETHERLM_ENDPOINT_MODEL ?? "tetherlm-local";
+
   const bridge = new AdbBridge({
     serial: options.serial,
     port: options.port,
     backend: options.backend,
     modelFile: options.modelFile,
   });
-  const llm = new PhoneLlmClient(bridge.port);
+  const llm = localEndpoint
+    ? new PhoneLlmClient(localEndpoint, endpointModel)
+    : new PhoneLlmClient(bridge.port, endpointModel);
+
+  const localEndpointTelemetry = (): PhoneTelemetry => ({
+    connected: true,
+    serial: localEndpoint,
+    manufacturer: null,
+    model: `Local endpoint (${endpointModel})`,
+    soc: "localhost",
+    socManufacturer: null,
+    androidVersion: null,
+    batteryPct: null,
+    charging: true,
+    tempC: null,
+    freeRamMb: null,
+    totalRamMb: null,
+    backend: "LOCAL_HTTP",
+    serverReady: true,
+    circuitBreakerTripped: false,
+    circuitBreakerReason: null,
+  });
+
+  const ensureInferenceReady = async (): Promise<PhoneTelemetry> => {
+    if (localEndpoint) return localEndpointTelemetry();
+    return bridge.ensureReady();
+  };
+
+  const getTelemetry = async (): Promise<PhoneTelemetry> => {
+    if (localEndpoint) return localEndpointTelemetry();
+    return bridge.getTelemetry();
+  };
 
   const server = new McpServer({
     name: "tetherlm",
-    version: "0.3.2",
+    version: "0.3.3",
   });
 
   // 1. vault_status
-  server.tool(
+  server.registerTool(
     "vault_status",
-    "Check USB phone connection, SoC, NPU backend, battery %, temperature °C, RAM, circuit-breaker state, and cumulative cloud tokens & secrets saved.",
-    {},
+    {
+      title: "Vault Status",
+      description:
+        "Check USB phone connection, SoC, NPU backend, battery %, temperature °C, RAM, circuit-breaker state, and cumulative cloud tokens & secrets saved.",
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
     async () => {
       try {
-        const telemetry = await bridge.getTelemetry();
+        const telemetry = await getTelemetry();
         const stats = loadStats();
         const usd = estimateSavingsUsd(stats.totalCloudTokensSaved);
 
@@ -107,17 +155,27 @@ export function createTetherLmServer(options: ServerOptions = {}): {
   );
 
   // 2. private_summarize
-  server.tool(
+  server.registerTool(
     "private_summarize",
-    "Read a workspace file locally, scrub all secrets/PII, summarize it on the USB phone NPU, and egress-scan the answer so raw secrets never reach the cloud.",
     {
-      file_path: z.string().describe("Path to a UTF-8 text file inside the workspace root."),
-      question: z.string().describe("Specific question to answer from the file."),
+      title: "Private File Summarizer",
+      description:
+        "Read a workspace file locally, scrub all secrets/PII, summarize it on the USB phone NPU, and egress-scan the answer so raw secrets never reach the cloud.",
+      inputSchema: {
+        file_path: z.string().describe("Path to a UTF-8 text file inside the workspace root."),
+        question: z.string().describe("Specific question to answer from the file."),
+      },
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
     },
     async ({ file_path, question }) => {
       try {
         const { safePath, content: rawText } = readSandboxedTextFile(file_path, workspaceRoot);
-        const telemetry = await bridge.ensureReady();
+        const telemetry = await ensureInferenceReady();
 
         const rawTokens = estimateTokensFast(rawText);
         const ingress = scrubText(rawText);
@@ -176,15 +234,25 @@ export function createTetherLmServer(options: ServerOptions = {}): {
   );
 
   // 3. compress_log
-  server.tool(
+  server.registerTool(
     "compress_log",
-    "Scrub secrets, collapse routine log noise, and compress massive build/test/crash logs into compact JSON errors on the phone NPU.",
     {
-      text: z.string().optional().describe("Raw log text to compress."),
-      file_path: z
-        .string()
-        .optional()
-        .describe("Optional workspace path to a log file (preferred over pasting huge logs; tails up to 5 MB)."),
+      title: "Private Log Compressor",
+      description:
+        "Scrub secrets, collapse routine log noise, and compress massive build/test/crash logs into compact JSON errors on the phone NPU.",
+      inputSchema: {
+        text: z.string().optional().describe("Raw log text to compress."),
+        file_path: z
+          .string()
+          .optional()
+          .describe("Optional workspace path to a log file (preferred over pasting huge logs; tails up to 5 MB)."),
+      },
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
     },
     async ({ text, file_path }) => {
       try {
@@ -202,7 +270,7 @@ export function createTetherLmServer(options: ServerOptions = {}): {
           return errorReply(new Error("Provide non-empty 'text' or 'file_path'."));
         }
 
-        const telemetry = await bridge.ensureReady();
+        const telemetry = await ensureInferenceReady();
         const rawTokens = estimateTokensFast(rawLog);
         const ingress = scrubText(rawLog);
         const pre = prefilterLog(ingress.scrubbed);
@@ -265,16 +333,26 @@ export function createTetherLmServer(options: ServerOptions = {}): {
   );
 
   // 4. triage_files
-  server.tool(
+  server.registerTool(
     "triage_files",
-    "Scan candidate workspace files locally on the phone NPU and return only the subset matching your criteria, saving cloud context tokens.",
     {
-      paths: z.array(z.string()).min(1).max(40).describe("Candidate workspace file paths to triage (up to 40)."),
-      criteria: z.string().describe("Bug description, symptom, or feature criteria to match."),
+      title: "Local File Triage",
+      description:
+        "Scan candidate workspace files locally on the phone NPU and return only the subset matching your criteria, saving cloud context tokens.",
+      inputSchema: {
+        paths: z.array(z.string()).min(1).max(40).describe("Candidate workspace file paths to triage (up to 40)."),
+        criteria: z.string().describe("Bug description, symptom, or feature criteria to match."),
+      },
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
     },
     async ({ paths, criteria }) => {
       try {
-        const telemetry = await bridge.ensureReady();
+        const telemetry = await ensureInferenceReady();
         const snippets: string[] = [];
         let totalSecrets = 0;
         let rawTokensTotal = 0;
@@ -341,11 +419,21 @@ export function createTetherLmServer(options: ServerOptions = {}): {
   );
 
   // 5. private_diff
-  server.tool(
+  server.registerTool(
     "private_diff",
-    "Audit uncommitted git changes locally for accidental secrets (before git commit/push) and summarize the diff on the phone NPU.",
     {
-      staged: z.boolean().optional().describe("If true, inspects `git diff --staged`; otherwise `git diff`."),
+      title: "Private Git Diff Audit",
+      description:
+        "Audit uncommitted git changes locally for accidental secrets (before git commit/push) and summarize the diff on the phone NPU.",
+      inputSchema: {
+        staged: z.boolean().optional().describe("If true, inspects `git diff --staged`; otherwise `git diff`."),
+      },
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
     },
     async ({ staged }) => {
       try {
@@ -366,7 +454,7 @@ export function createTetherLmServer(options: ServerOptions = {}): {
           };
         }
 
-        const telemetry = await bridge.ensureReady();
+        const telemetry = await ensureInferenceReady();
         const rawTokens = estimateTokensFast(stdout);
         const ingress = scrubText(stdout);
 
@@ -430,7 +518,10 @@ export function createTetherLmServer(options: ServerOptions = {}): {
 
 export async function startStdioServer(options: ServerOptions = {}): Promise<void> {
   const { server, bridge } = createTetherLmServer(options);
-  bridge.startTracking();
+  const usesLocalEndpoint = Boolean(options.endpoint ?? process.env.TETHERLM_ENDPOINT);
+  if (!usesLocalEndpoint) {
+    bridge.startTracking();
+  }
 
   const cleanup = () => {
     bridge.stopTracking();

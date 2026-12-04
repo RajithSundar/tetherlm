@@ -107,12 +107,43 @@ class AsyncMutex {
   }
 }
 
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
+
+/**
+ * Validates an optional local OpenAI-compatible endpoint URL.
+ * Strictly enforces loopback-only http:// URLs to preserve the zero-egress guarantee.
+ */
+export function validateLocalEndpoint(rawUrl: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    throw new Error(`Invalid TETHERLM_ENDPOINT URL: ${rawUrl}`);
+  }
+  if (parsed.protocol !== "http:") {
+    throw new Error(`TETHERLM_ENDPOINT must use http:// on loopback (got ${parsed.protocol})`);
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (!LOOPBACK_HOSTS.has(host)) {
+    throw new Error(
+      `Zero-egress violation: TETHERLM_ENDPOINT host "${parsed.hostname}" is not loopback (allowed: 127.0.0.1, localhost, ::1).`
+    );
+  }
+  return parsed.origin + parsed.pathname.replace(/\/+$/, "");
+}
+
 export class PhoneLlmClient {
   private readonly baseUrl: string;
+  private readonly modelName: string;
   private readonly mutex = new AsyncMutex();
 
-  constructor(port = 8080) {
-    this.baseUrl = `http://127.0.0.1:${port}`;
+  constructor(portOrEndpoint: number | string = 8080, modelName = "tetherlm-local") {
+    if (typeof portOrEndpoint === "string") {
+      this.baseUrl = validateLocalEndpoint(portOrEndpoint);
+    } else {
+      this.baseUrl = `http://127.0.0.1:${portOrEndpoint}`;
+    }
+    this.modelName = modelName;
   }
 
   async chat(
@@ -126,7 +157,7 @@ export class PhoneLlmClient {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: "tetherlm-local",
+          model: this.modelName,
           messages: [
             {
               role: "system",
